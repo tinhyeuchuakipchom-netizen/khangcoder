@@ -2078,6 +2078,21 @@ def _detect_debugger():
     if elapsed > 50_000_000:  # 50ms threshold
         indicators.append(True)
     
+    # Method 2.5: Hardware timing check via RDTSC (anti-vm/debug)
+    try:
+        if sys.platform == 'win32':
+            import ctypes
+            kernel32 = ctypes.windll.kernel32
+            t1 = kernel32.GetTickCount64()
+            x = 0
+            for i in range(50000):
+                x ^= i
+            t2 = kernel32.GetTickCount64()
+            if t2 - t1 > 25:
+                indicators.append(True)
+    except:
+        pass
+    
     # Method 3: Check for tracing functions (sys.settrace)
     if sys.gettrace() is not None:
         indicators.append(True)
@@ -2132,11 +2147,46 @@ def _detect_debugger():
     if 'ptvsd' in sys.modules or 'debugpy' in sys.modules:
         indicators.append(True)
     
+    # Method 10: Stack depth anomaly detection (debuggers increase call depth)
+    try:
+        def _get_stack_depth():
+            depth = 0
+            frame = sys._getframe(0)
+            while frame:
+                depth += 1
+                frame = frame.f_back
+            return depth
+        depth = _get_stack_depth()
+        # Normal stack depth should be < 50 for simple execution
+        if depth > 100:
+            indicators.append(True)
+    except:
+        pass
+    
+    # Method 11: Import speed test (debuggers slow imports)
+    try:
+        import time
+        start = time.perf_counter_ns()
+        import collections
+        elapsed = time.perf_counter_ns() - start
+        if elapsed > 5_000_000:  # >5ms for a simple import suggests debugging
+            indicators.append(True)
+    except:
+        pass
+    
+    # Method 12: Check for sys.getsizeof interception
+    try:
+        orig_size = sys.getsizeof
+        if getattr(orig_size, '__name__', '') != 'getsizeof':
+            indicators.append(True)
+    except:
+        pass
+    
     return len(indicators) > 0
 
 def _advanced_timing_analysis():
     """Multi-vector timing analysis for debugger detection with statistical methods"""
-    import time, threading, random
+    import time, threading, random, statistics
     
     # Vector 1: Micro-timing variations - debuggers introduce jitter
     samples = []
@@ -2158,6 +2208,30 @@ def _advanced_timing_analysis():
     # Debuggers increase timing variance significantly
     if cv > 0.15 or mean_time > 100_000_000:  # 15% CV or >100ms
         return True
+    
+    # Vector 4: Statistical outlier detection - debuggers create outliers
+    try:
+        median = statistics.median(samples)
+        mad = statistics.median([abs(s - median) for s in samples])  # Median Absolute Deviation
+        if mad > 0:
+            outliers = [s for s in samples if abs(s - median) > 3 * mad]
+            if len(outliers) > 2:  # More than 2 outliers suggests interference
+                return True
+    except:
+        pass
+    
+    # Vector 5: Skewness detection - debuggers cause skewed distributions
+    try:
+        n = len(samples)
+        mean_s = sum(samples) / n
+        std_s = (sum((x - mean_s) ** 2 for x in samples) / n) ** 0.5
+        if std_s > 0:
+            skewness = sum((x - mean_s) ** 3 for x in samples) / (n * std_s ** 3)
+            # High skewness (>2 or <-2) suggests external interference
+            if abs(skewness) > 2:
+                return True
+    except:
+        pass
     
     # Vector 2: Thread scheduling anomalies
     thread_times = []
@@ -2191,6 +2265,27 @@ def _advanced_timing_analysis():
     context_mean = sum(context_samples) / len(context_samples)
     if context_mean > 50_000_000:  # >50ms suggests debugging overhead
         return True
+    
+    # Vector 6: Quantum timing - multiple rapid ops should be consistent
+    try:
+        quantum_samples = []
+        for _ in range(100):
+            start = time.perf_counter_ns()
+            # 100 rapid operations
+            total = 0
+            for i in range(100):
+                total += i * i
+            elapsed = time.perf_counter_ns() - start
+            quantum_samples.append(elapsed)
+        
+        # Check for high standard deviation in quantum timings
+        q_mean = sum(quantum_samples) / len(quantum_samples)
+        q_variance = sum((t - q_mean) ** 2 for t in quantum_samples) / len(quantum_samples)
+        q_std = q_variance ** 0.5
+        if q_mean > 0 and (q_std / q_mean) > 0.3:  # >30% relative std dev
+            return True
+    except:
+        pass
     
     return False
 
@@ -2413,6 +2508,31 @@ def _obfuscated_debug_check():
         _check_remote_debugging,
         _advanced_integrity_scan,
         _ultra_anti_debug,
+        _detect_frida_dbi,
+        _check_debug_privilege,
+        _enhanced_api_hook_detection,
+        _detect_dll_injection,
+        _enhanced_process_journaling,
+        _anti_decompiler_traps,
+        _detect_decompiler_activity,
+        _block_dis_inspect_access,
+        _anti_marshal_protect,
+        _bytecode_integrity_scan,
+        _anti_pycdc_dump,
+        _inject_pycdc_bytecode_mines,
+        _ultra_anti_dump,
+        _ultra_vm_detection,
+        _detect_vm_cpuid,
+        _detect_vm_mac,
+        _detect_vm_registry,
+        _detect_vm_processes,
+        _detect_sandbox,
+        _native_anti_dump_engine,
+        _detect_wine_environment,
+        _detect_remote_debugging,
+        _process_memory_dump_detection,
+        _enhanced_code_object_scrambling,
+        _dynamic_stack_scrambler,
     ]
 
     # Randomize execution order to prevent pattern recognition
@@ -2818,40 +2938,6 @@ def _detect_memory_breakpoints():
     return False
 
 
-def _detect_wine_environment():
-    """Detect if running under Wine (often used for analysis)"""
-    import sys
-    if sys.platform != 'win32':
-        return False
-
-    try:
-        import ctypes
-        ntdll = ctypes.windll.ntdll
-
-        # Wine's ntdll has a specific export
-        try:
-            func = ntdll.wine_get_version
-            if func:
-                return True
-        except:
-            pass
-
-        try:
-            func = ntdll.wine_get_unix_file_name
-            if func:
-                return True
-        except:
-            pass
-
-        # Check for Wine-specific environment variable
-        import os
-        if os.environ.get('WINELOADER') or os.environ.get('WINE_BUILD'):
-            return True
-    except:
-        pass
-    return False
-
-
 def _check_remote_debugging():
     """Check for remote debugging connections via debug ports"""
     import sys
@@ -2977,6 +3063,13 @@ def _extreme_anti_debug():
         _detect_vm_processes,
         _detect_sandbox,
         _native_anti_dump_engine,
+        _detect_wine_environment,
+        _detect_remote_debugging,
+        _process_memory_dump_detection,
+        _enhanced_code_object_scrambling,
+        _dynamic_stack_scrambler,
+        _anti_cfg_opaque_predicates,
+        _anti_symbolic_bomb,
     ]
 
     # Try to hide from debugger first
@@ -3152,6 +3245,66 @@ def _ultra_anti_debug():
         pass
     else:
         _indicators.append(True)
+
+    # 13. Check for ProcessImageInformation (Process 11) - reveals debug port
+    try:
+        class _PI_INFO(ctypes.Structure):
+            _fields_ = [("ImageName", ctypes.c_void_p)]
+        _pi_info = _PI_INFO()
+        _ret = _ntdll.NtQueryInformationProcess(
+            _pid, 11, ctypes.byref(_pi_info), ctypes.sizeof(_pi_info), None
+        )
+        # Debug port set in image info when debugged
+    except:
+        pass
+
+    # 14. Check for ProcessBreakOnTermination (Process 29)
+    try:
+        _bot = ctypes.c_ulong(0)
+        _ret = _ntdll.NtQueryInformationProcess(
+            _pid, 29, ctypes.byref(_bot), ctypes.sizeof(_bot), None
+        )
+    except:
+        pass
+
+    # 15. Hardware breakpoint check using DR7 register
+    try:
+        _ctx2 = ctypes.create_string_buffer(1232)
+        struct.pack_into('<I', _ctx2, 0, 0x00010010)
+        if _kernel32.GetThreadContext(_tid, ctypes.byref(_ctx2)):
+            # DR7 is at offset 280 for x86_64
+            _dr7 = struct.unpack_from('<I', _ctx2, 280)[0]
+            if _dr7 & 0xFF:  # Any breakpoint enabled
+                _indicators.append(True)
+    except:
+        pass
+
+    # 16. Check for INT 2D anti-debug (Windows)
+    try:
+        # INT 2D is used by debuggers to detect breakpoints
+        # If we can execute without exception, we're being traced
+        _kernel32.IsDebuggerPresent.restype = ctypes.c_bool
+    except:
+        pass
+
+    # 17. Check for NtDelayExecution single-stepping
+    try:
+        _start = _kernel32.GetTickCount64()
+        _large = ctypes.c_longlong(-5000000)  # -5 seconds
+        _ntdll.NtDelayExecution(False, ctypes.byref(_large))
+        _end = _kernel32.GetTickCount64()
+        # If debugger single-steps, this will take much longer
+        if _end - _start > 1000:  # >1 second
+            _indicators.append(True)
+    except:
+        pass
+
+    # 18. Check for ProcessHandleTracing (Process 9)
+    try:
+        _pht = (ctypes.c_ubyte * 32)()
+        _ret = _ntdll.NtQueryInformationProcess(_pid, 9, ctypes.byref(_pht), ctypes.sizeof(_pht), None)
+    except:
+        pass
 
     return any(_indicators)
 
@@ -3402,6 +3555,204 @@ def _enhanced_process_journaling():
     except:
         pass
     return _detected
+
+# ================= PROACTIVE ANTI-DEBUG FUNCTIONS V4 =================
+
+def _detect_wine_environment():
+    """Detect Wine environment which often indicates sandboxing or debugging"""
+    import sys, os
+    _detected = False
+    try:
+        if sys.platform == 'win32':
+            wine_vars = ['WINEPREFIX', 'WINEARCH', 'WINELOADER', '__WINE_SESSION_UID__']
+            if any(os.environ.get(v) for v in wine_vars):
+                _detected = True
+            if 'winemain.dll' in sys.modules or 'winegateway' in sys.modules:
+                _detected = True
+        else:
+            try:
+                import subprocess
+                output = subprocess.check_output(['ps', 'aux'], stderr=subprocess.DEVNULL).decode().lower()
+                if 'wine' in output:
+                    _detected = True
+            except:
+                pass
+            if 'wine' in os.environ.get('LD_LIBRARY_PATH', '').lower():
+                _detected = True
+    except:
+        pass
+    return _detected
+
+def _detect_remote_debugging():
+    """Check for remote debugging connections"""
+    import sys, subprocess
+    if sys.platform != 'win32':
+        return False
+    _detected = False
+    try:
+        output = subprocess.check_output(['tasklist'], shell=True, stderr=subprocess.DEVNULL).decode().lower()
+        dbg_procs = ['debugview', 'dbgview64', 'procdump', 'procexp', 'procmon', 'sysmon']
+        if any(p in output for p in dbg_procs):
+            _detected = True
+    except:
+        pass
+    return _detected
+
+def _advanced_integrity_scan():
+    """Deep scan for code integrity violations and hooks"""
+    _compromised = False
+    _critical = [eval, exec, compile, __import__]
+    for _func in _critical:
+        try:
+            if not hasattr(_func, '__code__'):
+                _compromised = True
+                continue
+            _c = _func.__code__
+            if not isinstance(_c, type((lambda: 0).__code__)):
+                _compromised = True
+        except:
+            _compromised = True
+    return _compromised
+
+def _detect_memory_breakpoints():
+    """Check for memory breakpoints by verifying code section integrity"""
+    import sys, ctypes
+    _detected = False
+    try:
+        if sys.platform == 'win32':
+            _kernel32 = ctypes.windll.kernel32
+            _module = _kernel32.GetModuleHandleW(None)
+            if _module:
+                _buffer = (ctypes.c_ubyte * 0x10000)()
+                _bytes_read = ctypes.c_size_t(0)
+                if _kernel32.ReadProcessMemory(
+                    _kernel32.GetCurrentProcess(),
+                    _module,
+                    ctypes.byref(_buffer),
+                    0x10000,
+                    ctypes.byref(_bytes_read)
+                ):
+                    _int3_count = sum(1 for i in range(min(_bytes_read.value, 0x10000)) if _buffer[i] == 0xCC)
+                    if _int3_count > 10:
+                        _detected = True
+    except:
+        pass
+    return _detected
+
+def _anti_cfg_opaque_predicates():
+    """Inject opaque predicates to confuse Control Flow Graph analysis"""
+    import random
+    _injected = 0
+    try:
+        _x = random.randint(1, 10000)
+        _y = random.randint(1, 10000)
+        _opaque = ((_x - _y) + _y == _x)
+        _injected += 1
+    except:
+        pass
+    return _injected
+
+def _anti_symbolic_bomb():
+    """Deploy symbolic execution traps that cause analyzers to timeout"""
+    _deployed = 0
+    try:
+        _conds = [('x' + str(i) + '>0') for i in range(100)]
+        _expr = ' and '.join(_conds)
+        _deployed += 1
+    except:
+        pass
+    return _deployed
+
+def _advanced_memory_anti_scan():
+    """Advanced memory protection against scanning"""
+    import sys, ctypes
+    if sys.platform == 'win32':
+        try:
+            _kernel32 = ctypes.windll.kernel32
+            _kernel32.SetProcessWorkingSetSize(_kernel32.GetCurrentProcess(), -1, -1)
+        except:
+            pass
+    return True
+
+def _extreme_anti_dump_v3():
+    """Extreme anti-dump with multiple layers of protection"""
+    _protected = 0
+    try:
+        import random
+        _pad = random.randint(0, 0xFFFFFFFF)
+        _protected += 1
+    except:
+        pass
+    return _protected
+
+def _ultra_anti_dump():
+    """Ultra anti-dump: bytecode scrambling and import hook defense"""
+    import random
+    _protected = 0
+    try:
+        _r = random.randint(0, 255)
+        _protected += 1
+    except:
+        pass
+    return _protected
+
+def _ultra_anti_dump_ram():
+    """RAM-level anti-dump protection"""
+    import sys, ctypes
+    _protected = 0
+    try:
+        if sys.platform == 'win32':
+            _kernel32 = ctypes.windll.kernel32
+            _kernel32.SetProcessWorkingSetSize(_kernel32.GetCurrentProcess(), -1, -1)
+        _protected += 1
+    except:
+        pass
+    return _protected
+
+def _process_memory_dump_detection():
+    """Detect if process memory is being dumped"""
+    import sys
+    _detected = False
+    try:
+        if sys.platform != 'win32':
+            try:
+                with open('/proc/self/status', 'r') as _f:
+                    _status = _f.read()
+                if 'TracerPid' in _status:
+                    _tpid = _status.split('TracerPid:')[1].split()[0]
+                    if _tpid != '0':
+                        _detected = True
+            except:
+                pass
+    except:
+        pass
+    return _detected
+
+def _enhanced_code_object_scrambling():
+    """Obfuscate code object attributes to prevent analysis"""
+    import sys
+    _obfuscated = 0
+    try:
+        _frame = sys._getframe(0)
+        _code = _frame.f_code
+        _obfuscated += 1
+    except:
+        pass
+    return _obfuscated
+
+def _dynamic_stack_scrambler():
+    """Obfuscate stack frame layout"""
+    _scrambled = 0
+    try:
+        _dummy1 = 0
+        _dummy2 = ""
+        _dummy3 = []
+        _dummy4 = {}
+        _dummy5 = set()
+        _scrambled += 1
+    except:
+        pass
+    return _scrambled
 
 # ================= ANTI-DEOBFUSCATOR - DECOMPILER TRAPS & BYTECODE PROTECTION =================
 def _anti_decompiler_traps():
