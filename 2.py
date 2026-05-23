@@ -1,7 +1,9 @@
 
 
-print('\n\n')
 import sys
+import io
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+print('\n\n')
 import random
 sys.stdout.reconfigure(encoding='utf-8')
 from pystyle import *
