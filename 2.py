@@ -1738,14 +1738,14 @@ print('Loading...',end='\\r')
 ____tsunami____runner__101___ = eval('exec')
 __dungnoinuaduockhong__ = {
     'i': lambda ___tuluyen100nam___: ___tuluyen100nam___,
-    '�����($*#()*@(@*@@@@@@@@@@@@@@@@@@@@!@)@0�#%()_%*(#)%#%�@($_': {
+    '     ($*#()*@(@*@@@@@@@@@@@@@@@@@@@@!@)@0 #%()_%*(#)%#% @($_': {
         '__maycothedunglaiduocroi__': lambda __tadatuluyentoicanhgioikimdan_, ___nguyenanhky__, ___truccoky__: (__tadatuluyentoicanhgioikimdan_ ^ ___truccoky__) - ___nguyenanhky__,
         '__nuaacacem__': lambda __tadatuluyentoicanhgioikimdan_, ___nguyenanhky__, ___truccoky__: (__tadatuluyentoicanhgioikimdan_ + ___truccoky__) // ___nguyenanhky__ if ___nguyenanhky__ != 0 else __tadatuluyentoicanhgioikimdan_ + ___truccoky__,
         '__vaidaiconmuondectiepa__': lambda __tadatuluyentoicanhgioikimdan_, ___nguyenanhky__, ___truccoky__: (__tadatuluyentoicanhgioikimdan_ - ___truccoky__) >> ___nguyenanhky__,
     }
 }
 def ___TsunamiDegule___(__cotheladeptrai__, ___truccoky__, ___elonmusk___, ___billgate__):
-    return __dungnoinuaduockhong__['�����($*#()*@(@*@@@@@@@@@@@@@@@@@@@@!@)@0�#%()_%*(#)%#%�@($_'][__cotheladeptrai__](___truccoky__, ___elonmusk___, ___billgate__)
+    return __dungnoinuaduockhong__['     ($*#()*@(@*@@@@@@@@@@@@@@@@@@@@!@)@0 #%()_%*(#)%#% @($_'][__cotheladeptrai__](___truccoky__, ___elonmusk___, ___billgate__)
 def ___uyencute___():pass
 ___entry___ = type(___uyencute___.__code__)
 """
@@ -8740,10 +8740,10 @@ finally:pass
     return _anti()
 
 
-_load1 = '���.4��c,2��a.ã��$@.42__khangdevxcder����\\x0110101010110�>>@@4$��2141241�12�>.25���2468�����'
-_load2 = '����$@.42__khangdevxcder����\\x059322211[11�����>.25���2468��.$$$%@.4(){?Ma���'
-_load3 = (_load1[::-1] + _load2[::-1]).replace('__khangdevxcder'[::-1],'��11.2.4��c,2��a.ã,�x�__??????�2.5�6.2��__��__�.124� jump to �����2.4���244� .�.�') * 10
-def __hay__(s, junk="�/3�..�.4��c,2��a.ã�.1245�$@.42__khangdevxcder�..12�.44�.124.6�", max_=3):
+_load1 = '   .4  c,2  a.ã  $@.42__khangdevxcder    \\x0110101010110 >>@@4$  2141241 12 >.25   2468     '
+_load2 = '    $@.42__khangdevxcder    \\x059322211[11     >.25   2468  .$$$%@.4(){?Ma   '
+_load3 = (_load1[::-1] + _load2[::-1]).replace('__khangdevxcder'[::-1],'  11.2.4  c,2  a.ã, x __?????? 2.5 6.2  __  __ .124  jump to      2.4   244  . . ') * 10
+def __hay__(s, junk=" /3 .. .4  c,2  a.ã .1245 $@.42__khangdevxcder ..12 .44 .124.6 ", max_=3):
     random.seed()
     __ok__ = []
     __vailon__ = []
